@@ -1,24 +1,23 @@
 # Contributing
 
-Use Node 18.19 for the Angular 15.2 library build and unit tests, and Node 24.15 for browser tests and publishing. The library and demo have separate toolchains.
+Run `nvm install` at the repository root to use the Node LTS version in [`.nvmrc`](.nvmrc) for all builds and tests. Run `npm ci --ignore-scripts`, `npm test` and `npm run build`. Vitest runs the unit tests in jsdom. The workspace build goes to `dist/workspace`.
 
-The [tooling guide](tools/README.md) explains each script and the files it changes.
+The demo and [browser checks](compat/README.md) install the release tarball. Build it separately with the oldest supported Angular compiler.
 
-1. Install root and `tools/build-library` dependencies with `npm ci --ignore-scripts`.
-2. Run `npm test`, `npm run build`, and `npm run check:policy`.
-3. For each affected consumer, use its `.nvmrc`, run `npm ci --ignore-scripts`, then `node tools/check-compatibility.mjs <major>` from the repository root. Add `--minimum` for minimum-version fixtures.
-4. With Node 24.15, install `tools/browser-tests`, install Playwright Chromium if needed, and run `node tools/browser-tests/run.mjs <major>`. Local checks use installed Chrome; CI uses Chromium.
-5. Add a regression test for behavior changes. Keep both standalone and NgModule imports working.
+```sh
+npm ci --prefix tools/build-library --ignore-scripts
+npm run package
+```
 
-Run `npm run format` for the tooling and library source. CI checks the same files with `npm run format:check`. Generated consumer configurations and lockfiles are excluded.
-
-`compatibility.json` lists supported versions and test toolchains. After changing it, run `npm run compat:generate` and update the affected lockfiles. Adding support for an Angular major is a minor library release; dropping support or raising a minimum is a major release.
+Run `npm run format` before submitting changes. CI checks formatting, builds both targets, runs the demo and tests the tarball with standalone and NgModule imports. The [tooling guide](tools/README.md) describes the scripts.
 
 ## Dependency maintenance
 
-Private development workspaces use `overrides` to patch transitive build tools while preserving the Angular/Material versions under test. Consumer pins live in [compatibility.json](compatibility.json). Version selectors retain compatible Piscina versions and keep older Angular builders on webpack 5.111, because 5.112 removes AMD modules they require. These tools are not included in the published library.
+Update Angular core, CLI and Material together in the workspace and demo with `ng update`. Commit the lockfiles and run `npm audit --package-lock-only` in each affected project. The library shares Angular and RxJS with the consuming app through peer dependencies.
 
-Run `npm audit --package-lock-only` in affected workspaces when updating dependencies. Older Angular and development-tool advisories remain; compatibility coverage does not extend upstream security support. See the [consumer guide](compat/README.md) for the override pins and validation commands.
+[compatibility.json](compatibility.json) pins the minimum and latest tested releases in each major. Update the latest rows as upstream patches arrive. Run `npm run compat:generate`, refresh affected lockfiles and run `npm run check:policy`. Adding a supported Angular major is a minor release. Raising the minimum is a major release.
+
+Older versions stay isolated for compatibility tests. Serve only their static build output. Keep the workspace and demo free of overrides. When a pinned toolchain has a critical advisory, scope the exception to the affected builder or test app and remove it once upstream supplies a fix. A row’s `minimumOverrides` replaces `overrides` for the minimum test.
 
 ## Releases
 

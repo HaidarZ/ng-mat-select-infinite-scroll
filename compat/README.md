@@ -1,22 +1,20 @@
 # Compatibility checks
 
-`compatibility.json` is the target policy; support is established by passing checks, not peer declarations alone. Each fixture owns a lockfile. The library is installed from the same tarball without dependency overrides or source aliases.
+`compatibility.json` is the target policy; support is established by passing checks, not peer declarations alone. Each fixture owns a lockfile. Every app installs the same tarball. Angular 18 and newer use the application builder. Angular 15–17 use the original browser builder.
+
+All checks use the repository’s Node LTS pin. Some older Angular CLIs run outside their [official Node ranges](https://angular.dev/reference/versions). For your own app, follow the range for your Angular version.
 
 ```sh
-nvm use
+nvm install
 npm ci --prefix tools/build-library --ignore-scripts
-npm run build
-# Switch to the consumer's Node version before installing/building:
-cd compat/angular-19
-nvm use
-npm ci --ignore-scripts
-cd ../..
+npm run package
+npm ci --prefix compat/angular-19 --ignore-scripts
 npm run compat:check -- 19
-nvm exec 24.15.0 npm ci --prefix tools/browser-tests --ignore-scripts
-nvm exec 24.15.0 node tools/browser-tests/run.mjs 19
+npm ci --prefix tools/browser-tests --ignore-scripts
+node tools/browser-tests/run.mjs 19
 ```
 
-Initial fixture setup uses `npm install --ignore-scripts` to generate its lockfile; CI uses `npm ci`. The tarball is installed separately with `--no-save --package-lock=false` so a new artifact hash never invalidates a checked-in framework dependency lockfile.
+CI installs each fixture with `npm ci`. The tarball install reads the same lockfile and uses `--no-save` to keep the local archive out of it.
 
 Run `npm run compat:generate` when changing `compatibility.json`; it overwrites the tracked consumer configurations. See [the tooling guide](../tools/README.md) for the generated files and script side effects. Local browser checks require installed Chrome; CI installs Playwright Chromium.
 
@@ -32,6 +30,4 @@ Run `npm run compat:generate` when changing `compatibility.json`; it overwrites 
 
 Browser results are written under ignored `artifacts/`. The [CI workflow](../.github/workflows/ci.yml) runs the full matrix and checks that every result refers to the same tarball.
 
-Shared `consumerOverrides` in [compatibility.json](../compatibility.json) pin patched Piscina, webpack, and tar versions. They update build tools while keeping the Angular/Material versions under test unchanged. Regenerate manifests and lockfiles together when changing these pins.
-
-Version selectors retain Piscina 4 for older builders and Piscina 5 where required. Webpack 5.111 retains the AMD dependency modules used by older Angular CLI releases; newer builders retain 5.112. These overrides affect development tools, not the published library's runtime dependencies.
+The [dependency maintenance notes](../CONTRIBUTING.md#dependency-maintenance) explain the build tool overrides. Regenerate manifests and lockfiles together when changing them.

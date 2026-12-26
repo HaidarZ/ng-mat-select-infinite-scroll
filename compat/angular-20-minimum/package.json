@@ -5,11 +5,9 @@
     "build": "ng build --configuration production"
   },
   "overrides": {
-    "piscina@<5": "4.9.4",
-    "piscina@>=5": "5.3.2",
-    "webpack@<5.112.0": "5.111.0",
-    "webpack@>=5.112.0": "5.112.0",
-    "tar": "7.5.23"
+    "piscina": "5.3.2",
+    "tar": "8.2.1",
+    "vite": "6.4.6"
   },
   "dependencies": {
     "@angular/animations": "20.0.0",
@@ -27,7 +25,7 @@
   },
   "devDependencies": {
     "@angular/cli": "20.0.0",
-    "@angular-devkit/build-angular": "20.0.0",
+    "@angular/build": "20.0.0",
     "@angular/compiler-cli": "20.0.0",
     "typescript": "5.8.3"
   }

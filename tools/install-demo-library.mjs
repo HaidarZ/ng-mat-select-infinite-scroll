@@ -1,8 +1,8 @@
 /**
- * Install the built tarball for the demo's prestart/prebuild hooks (Node 24.15).
+ * Install the built tarball for the demo's prestart/prebuild hooks.
  * Reads dist/artifact.json and verifies its archive before installing it.
- * Replaces only the demo's installed library. --no-save/--package-lock=false
- * leave its manifest and framework lock unchanged; nothing is published.
+ * Read the demo lockfile during installation. --no-save keeps the local
+ * archive out of the manifest and lockfile.
  */
 import { readFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -22,8 +22,7 @@ await rm(join(root, 'projects/example/node_modules/ng-mat-select-infinite-scroll
   recursive: true,
   force: true,
 });
-execFileSync(
-  'npm',
-  ['install', '--no-save', '--package-lock=false', '--ignore-scripts', '--no-audit', tarball],
-  { cwd: join(root, 'projects/example'), stdio: 'inherit' },
-);
+execFileSync('npm', ['install', '--no-save', '--ignore-scripts', '--no-audit', tarball], {
+  cwd: join(root, 'projects/example'),
+  stdio: 'inherit',
+});

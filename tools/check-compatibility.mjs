@@ -1,7 +1,7 @@
 /**
  * Install the packed library into one consumer and run its production AOT build.
  * Usage: node tools/check-compatibility.mjs <major> [--minimum].
- * Run with the Node version in that consumer's .nvmrc, after its npm ci.
+ * Run after npm ci in the consumer directory.
  * Reads dist/artifact.json, its tarball, and compat/template. Replaces generated
  * fixture source/build/cache and the installed library; preserves framework locks.
  * Browser checks are a separate step in tools/browser-tests/run.mjs.
@@ -60,12 +60,11 @@ await rm(join(fixture, 'node_modules', policy.package), { recursive: true, force
 // previous build of the same prerelease version from its managed-path cache.
 await rm(join(fixture, '.angular/cache'), { recursive: true, force: true });
 await rm(join(fixture, 'dist'), { recursive: true, force: true });
-// Install the archive separately so changing it does not rewrite the framework lock.
-execFileSync(
-  'npm',
-  ['install', '--no-save', '--package-lock=false', '--ignore-scripts', '--no-audit', tarball],
-  { cwd: fixture, stdio: 'inherit' },
-);
+// Read the locked build dependencies. --no-save keeps the archive out of the lockfile.
+execFileSync('npm', ['install', '--no-save', '--ignore-scripts', '--no-audit', tarball], {
+  cwd: fixture,
+  stdio: 'inherit',
+});
 execFileSync(
   process.execPath,
   [join(fixture, 'node_modules/@angular/cli/bin/ng.js'), 'build', '--configuration', 'production'],

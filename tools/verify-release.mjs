@@ -1,6 +1,6 @@
 /**
  * Check an already-built tarball against current inputs and consumer receipts.
- * Usage: npm run release:check (Node 24.15); default invocation reads local files.
+ * Usage: npm run release:check; default invocation reads local files.
  * --publish runs npm publish after the local checks succeed.
  * --channel next|latest selects the npm tag; --release-tag checks a GitHub tag.
  * --approved-version is required for stable publication and must match the package.
@@ -32,6 +32,7 @@ assert.equal(
   artifact.sha256,
 );
 assert.equal(artifact.compiler, policy.build.angular);
+assert.equal(artifact.node, `v${(await readFile(join(root, '.nvmrc'), 'utf8')).trim()}`);
 assert.equal(
   artifact.inputsHash,
   (await libraryInputs(root)).inputsHash,

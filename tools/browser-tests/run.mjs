@@ -1,7 +1,7 @@
 /**
  * Exercise a built compatibility consumer in a real headless browser.
  * Usage from the repository root: node tools/browser-tests/run.mjs <major> [--minimum].
- * Run with Node 24.15 after check-compatibility.mjs. The fixture's controls and
+ * Run after check-compatibility.mjs. The fixture's controls and
  * counters are defined in compat/template/main.ts. A local HTTP server serves
  * its dist/ directory; Chrome is used locally and Playwright Chromium in CI.
  * Success writes artifacts/browser-<major>[-minimum].json with the tarball hash.

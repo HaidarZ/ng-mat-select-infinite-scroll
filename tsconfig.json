@@ -1,8 +1,6 @@
-/* To learn more about this file see: https://angular.io/config/tsconfig. */
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
@@ -12,23 +10,14 @@
     "noFallthroughCasesInSwitch": true,
     "sourceMap": true,
     "declaration": false,
-    "downlevelIteration": true,
-    "paths": {
-      "ng-mat-select-infinite-scroll": [
-        "dist/ng-mat-select-infinite-scroll"
-      ],
-      "ng-mat-select-infinite-scroll/*": [
-        "dist/ng-mat-select-infinite-scroll/*"
-      ]
-    },
     "experimentalDecorators": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
-    "module": "es2020",
+    "module": "preserve",
     "lib": [
-      "es2020",
-      "dom"
+      "ES2022",
+      "DOM"
     ],
     "useDefineForClassFields": false
   },

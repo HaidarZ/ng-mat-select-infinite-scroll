@@ -153,23 +153,21 @@ Keep the same selector, output, and NgModule import, or switch to the standalone
 
 ## Development
 
+Use the Node LTS version pinned in [`.nvmrc`](.nvmrc) for development, packaging and tests.
+
 ```sh
-nvm use
+nvm install
 npm ci --ignore-scripts
-npm ci --prefix tools/build-library --ignore-scripts
 npm test
 npm run build
-npm run check:policy
 ```
 
-The library builder intentionally uses Angular 15.2 and Node 18 in isolation. Browser orchestration and publication use Node 24.15. See [compatibility checks](compat/README.md) for per-version commands. Build output, tarballs, and browser receipts are ignored.
-
-The interactive demo uses its own Angular 22 toolchain. After building the library:
+The demo and [compatibility tests](compat/README.md) use the same npm tarball. Build it with the isolated Angular 15.2 compiler so older apps can use it too.
 
 ```sh
-cd projects/example
-nvm use
-npm ci --ignore-scripts
+npm ci --prefix tools/build-library --ignore-scripts
+npm run package
+npm ci --prefix projects/example --ignore-scripts
 npm start
 ```
 

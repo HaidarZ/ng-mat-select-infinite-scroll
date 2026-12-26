@@ -1,7 +1,7 @@
 /**
  * Generate minimum/latest consumer configurations from compatibility.json.
  * Usage: npm run compat:generate after changing the compatibility matrix.
- * Overwrites tracked package.json, angular.json, tsconfig.json, and .nvmrc files
+ * Overwrites tracked package.json, angular.json, and tsconfig.json files
  * under compat/angular-*. It does not install dependencies or update lockfiles.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -21,10 +21,13 @@ for (const consumer of policy.consumers) {
           cli: consumer.minimum,
           builder: consumer.minimum,
           typescript: consumer.minimumTypescript,
+          overrides: consumer.minimumOverrides ?? consumer.overrides,
         }
       : consumer;
     const dir = join(root, 'compat', `angular-${row.major}${minimum ? '-minimum' : ''}`);
     await mkdir(dir, { recursive: true });
+    // Angular 18 introduced the standalone application builder without Webpack.
+    const application = row.major >= 18;
     const dependencies = Object.fromEntries(
       [
         'animations',
@@ -50,11 +53,11 @@ for (const consumer of policy.consumers) {
           name: `infinite-scroll-angular-${row.major}-consumer`,
           private: true,
           scripts: { build: 'ng build --configuration production' },
-          overrides: policy.consumerOverrides,
+          overrides: row.overrides,
           dependencies,
           devDependencies: {
             '@angular/cli': row.cli,
-            '@angular-devkit/build-angular': row.builder,
+            [application ? '@angular/build' : '@angular-devkit/build-angular']: row.builder,
             '@angular/compiler-cli': row.angular,
             typescript: row.typescript,
           },
@@ -63,7 +66,6 @@ for (const consumer of policy.consumers) {
         2,
       ) + '\n',
     );
-    await writeFile(join(dir, '.nvmrc'), row.node + '\n');
     await writeFile(
       join(dir, 'angular.json'),
       JSON.stringify(
@@ -77,11 +79,13 @@ for (const consumer of policy.consumers) {
               sourceRoot: 'src',
               architect: {
                 build: {
-                  builder: '@angular-devkit/build-angular:browser',
+                  builder: application
+                    ? '@angular/build:application'
+                    : '@angular-devkit/build-angular:browser',
                   options: {
-                    outputPath: 'dist',
+                    outputPath: application ? { base: 'dist', browser: '' } : 'dist',
                     index: 'src/index.html',
-                    main: 'src/main.ts',
+                    [application ? 'browser' : 'main']: 'src/main.ts',
                     polyfills: ['zone.js'],
                     tsConfig: 'tsconfig.json',
                     styles: ['node_modules/@angular/material/prebuilt-themes/indigo-pink.css'],
