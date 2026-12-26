@@ -1,6 +1,6 @@
 /**
  * Build and pack the library with the pinned Angular 15.2 toolchain.
- * Usage: npm run build (Node 18.19).
+ * Usage: npm run package.
  * Reads compatibility.json, library source/manifest, README, and LICENSE.
  * Recreates .stage/ and writes dist/, the npm tarball, and dist/artifact.json.
  * This script does not publish; every consumer later installs this same tarball.
@@ -25,8 +25,11 @@ const compiler = JSON.parse(
 // Check the compilation floor before touching generated output.
 if (compiler.version !== policy.build.angular)
   throw new Error('Builder compiler does not match compatibility.json');
-if (!process.version.startsWith('v18.'))
-  throw new Error('Run the floor build with Node 18; see compatibility.json');
+const nodeVersion = (await readFile(join(root, '.nvmrc'), 'utf8')).trim();
+if (process.versions.node !== nodeVersion)
+  throw new Error(
+    `Packaging requires Node ${nodeVersion}. Run "nvm install" at the repository root.`,
+  );
 if (
   manifest.peerDependencies['@angular/core'] !== policy.angularPeer ||
   manifest.peerDependencies['@angular/material'] !== policy.angularPeer
@@ -44,13 +47,15 @@ await cp(join(root, 'projects/ng-mat-select-infinite-scroll/src'), join(stage, '
 await cp(join(root, 'README.md'), join(stage, 'README.md'));
 await cp(join(root, 'LICENSE'), join(stage, 'LICENSE'));
 await symlink(join(builder, 'node_modules'), join(stage, 'node_modules'), 'dir');
-await writeFile(join(stage, 'package.json'), JSON.stringify(manifest, null, 2));
+// Angular 22 reads the source entry from exports. Angular 15 generates its own exports.
+const { exports: entryPoints, ...packageJson } = manifest;
+await writeFile(join(stage, 'package.json'), JSON.stringify(packageJson, null, 2));
 await writeFile(
   join(stage, 'ng-package.json'),
   JSON.stringify(
     {
       dest: relative(stage, join(root, 'dist/ng-mat-select-infinite-scroll')),
-      lib: { entryFile: 'src/public-api.ts' },
+      lib: { entryFile: entryPoints['.'] },
       assets: ['README.md', 'LICENSE'],
     },
     null,
@@ -81,7 +86,7 @@ await writeFile(
         strictTemplates: true,
         strictInjectionParameters: true,
       },
-      exclude: ['src/test.ts', '**/*.spec.ts'],
+      exclude: ['**/*.spec.ts'],
     },
     null,
     2,

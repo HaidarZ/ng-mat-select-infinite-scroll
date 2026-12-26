@@ -1,4 +1,4 @@
-import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { InfiniteScrollService, ScrollConfiguration } from './infinite-scroll.service';
 
 describe('InfiniteScrollService', () => {
@@ -8,6 +8,7 @@ describe('InfiniteScrollService', () => {
   let calls: number;
 
   beforeEach(() => {
+    vi.useFakeTimers();
     TestBed.configureTestingModule({ providers: [InfiniteScrollService] });
     service = TestBed.inject(InfiniteScrollService);
     panel = document.createElement('div');
@@ -25,7 +26,10 @@ describe('InfiniteScrollService', () => {
     );
   });
 
-  afterEach(() => service.disconnect());
+  afterEach(() => {
+    service.disconnect();
+    vi.useRealTimers();
+  });
 
   it('uses percentage distance from the actual bottom', () => {
     panel.scrollTop = 749;
@@ -55,7 +59,7 @@ describe('InfiniteScrollService', () => {
     expect(calls).toBe(1);
   });
 
-  it('does not automatically retry an empty or failed page', fakeAsync(() => {
+  it('does not automatically retry an empty or failed page', () => {
     service.check(20);
     expect(calls).toBe(1);
     config.loading = true;
@@ -65,11 +69,11 @@ describe('InfiniteScrollService', () => {
     service.check(20);
     expect(calls).toBe(1);
     panel.dispatchEvent(new Event('scroll'));
-    tick(20);
+    vi.advanceTimersByTime(20);
     expect(calls).toBe(2); // A new user scroll can explicitly try again.
     service.check(20);
     expect(calls).toBe(2);
-  }));
+  });
 
   it('allows bounded automatic filling when the option count changes', () => {
     Object.defineProperty(panel, 'scrollHeight', { configurable: true, value: 100 });
@@ -87,25 +91,25 @@ describe('InfiniteScrollService', () => {
     expect(calls).toBe(0);
   });
 
-  it('reads current completion state for a pending event', fakeAsync(() => {
+  it('reads current completion state for a pending event', () => {
     panel.dispatchEvent(new Event('scroll'));
     config.complete = true;
-    tick(20);
+    vi.advanceTimersByTime(20);
     expect(calls).toBe(0);
-  }));
+  });
 
-  it('uses the latest debounce time for subsequent scroll events', fakeAsync(() => {
+  it('uses the latest debounce time for subsequent scroll events', () => {
     panel.dispatchEvent(new Event('scroll'));
-    tick(10);
+    vi.advanceTimersByTime(10);
     config.debounceTime = 5;
     panel.dispatchEvent(new Event('scroll'));
-    tick(4);
+    vi.advanceTimersByTime(4);
     expect(calls).toBe(0);
-    tick(1);
+    vi.advanceTimersByTime(1);
     expect(calls).toBe(1);
-  }));
+  });
 
-  it('discards timers and detaches the old panel on reconnect', fakeAsync(() => {
+  it('discards timers and detaches the old panel on reconnect', () => {
     panel.dispatchEvent(new Event('scroll'));
     const oldPanel = panel;
     panel = document.createElement('div');
@@ -115,9 +119,9 @@ describe('InfiniteScrollService', () => {
       () => calls++,
     );
     oldPanel.dispatchEvent(new Event('scroll'));
-    tick(25);
+    vi.advanceTimersByTime(25);
     expect(calls).toBe(0);
-  }));
+  });
 
   for (const threshold of ['-1px', 'wrong', '10foo', '101%', 'Infinity']) {
     it(`rejects invalid threshold ${threshold}`, () => {
