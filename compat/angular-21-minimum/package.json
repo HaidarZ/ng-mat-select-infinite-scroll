@@ -23,8 +23,8 @@
     "zone.js": "0.15.1"
   },
   "devDependencies": {
-    "@angular/cli": "21.0.0",
-    "@angular/build": "21.0.0",
+    "@angular/cli": "22.3.2",
+    "@angular/build": "22.3.2",
     "@angular/compiler-cli": "21.0.0",
     "typescript": "5.9.3"
   }
