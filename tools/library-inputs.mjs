@@ -26,11 +26,7 @@ export async function libraryInputs(root) {
     )) {
       const file = join(dir, entry.name);
       if (entry.isDirectory()) await visit(file);
-      else if (
-        entry.name.endsWith('.ts') &&
-        !entry.name.endsWith('.spec.ts') &&
-        entry.name !== 'test.ts'
-      ) {
+      else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts')) {
         source.update(relative(sourceRoot, file)).update(await readFile(file));
       }
     }
@@ -39,6 +35,7 @@ export async function libraryInputs(root) {
   const sourceHash = source.digest('hex');
   const inputs = createHash('sha256').update(sourceHash);
   for (const file of [
+    '.nvmrc',
     'compatibility.json',
     'README.md',
     'LICENSE',

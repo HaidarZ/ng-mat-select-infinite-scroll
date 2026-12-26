@@ -1,6 +1,6 @@
 /**
  * Check the production demo's paging, search, selection, and retry UI.
- * Usage from the repository root: node tools/browser-tests/demo.mjs (Node 24.15).
+ * Usage from the repository root: node tools/browser-tests/demo.mjs.
  * Requires npm run build:example. Serves projects/example/dist/browser under
  * the GitHub Pages path on a loopback port, using Chrome or CI's Chromium.
  * Prints the result and saves artifacts/demo.png; the browser/server are closed.

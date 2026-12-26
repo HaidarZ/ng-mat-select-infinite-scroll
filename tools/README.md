@@ -12,19 +12,19 @@ Each entry point documents its command, inputs, and file/network effects in the 
 | --- | --- | --- |
 | [build-library/build.mjs](build-library/build.mjs) | Build with the pinned Angular 15.2 compiler, then run `npm pack`. | Replaces the ignored build staging directory; writes `dist/`, the tarball, and `dist/artifact.json`. |
 | [library-inputs.mjs](library-inputs.mjs) | Calculate fingerprints used by the builder and release checker. | Reads source/build inputs; returns hashes. |
-| [generate-consumers.mjs](generate-consumers.mjs) | Generate each Angular version's consumer configuration from `compatibility.json`. | Overwrites fixture manifests, Angular/TypeScript configuration, and `.nvmrc` files. Does not generate lockfiles. |
-| [check-policy.mjs](check-policy.mjs) | Check manifests, consumer lockfiles, and Node pins against the compatibility configuration. | Normally reads only. `--matrix` also writes the job matrix to `GITHUB_OUTPUT` in CI. |
+| [generate-consumers.mjs](generate-consumers.mjs) | Generate each Angular version's consumer configuration from `compatibility.json`. | Overwrites fixture manifests and Angular/TypeScript configuration. Does not generate lockfiles. |
+| [check-policy.mjs](check-policy.mjs) | Check manifests and consumer lockfiles against the compatibility configuration. | Normally reads only. `--matrix` also writes the job matrix to `GITHUB_OUTPUT` in CI. |
 | [check-compatibility.mjs](check-compatibility.mjs) | Prepare one consumer, install the local tarball, and build with Angular CLI. | Replaces generated fixture source/build/cache and the installed library; runs `npm install`. |
 | [browser-tests/run.mjs](browser-tests/run.mjs) | Exercise the built consumer in each import/change-detection mode. | Starts a loopback server and headless browser; writes `artifacts/browser-*.json` after success. |
 | [install-demo-library.mjs](install-demo-library.mjs) | Install the built tarball before the demo starts/builds. | Replaces the demo's installed library; runs `npm install`. |
 | [browser-tests/demo.mjs](browser-tests/demo.mjs) | Exercise the built demo's paging, search, selection, and retry. | Starts a loopback server/browser; writes `artifacts/demo.png`. |
 | [verify-release.mjs](verify-release.mjs) | Check the tarball and consumer results; optionally publish. | Default: reads only. `--publish`: publishes the verified tarball to npm. |
 
-For build/consumer commands and Node versions, see [CONTRIBUTING.md](../CONTRIBUTING.md) and [compat/README.md](../compat/README.md). Run configuration generation when changing the version matrix, rather than before every test.
+For build/consumer commands and the shared Node version, see [CONTRIBUTING.md](../CONTRIBUTING.md) and [compat/README.md](../compat/README.md). Run configuration generation when changing the version matrix, rather than before every test.
 
 ## Why a separate builder?
 
-Angular documents that an application's Angular version must be at least the library's build version. To support Angular 15.2 consumers, this project builds with 15.2 and uses partial compilation. The demo has an independent Angular 22 toolchain. See [Angular's version compatibility guidance](https://angular.dev/tools/libraries/creating-libraries#ensuring-library-version-compatibility) and [partial compilation](https://angular.dev/tools/libraries/angular-package-format#partial-compilation).
+`npm run build` uses the workspace CLI and writes to `dist/workspace`. Only `npm run package` creates the release tarball. It uses Angular 15.2 in partial compilation mode so Angular 15.2 apps can consume the library. See [Angular's version compatibility guidance](https://angular.dev/tools/libraries/creating-libraries#ensuring-library-version-compatibility) and [partial compilation](https://angular.dev/tools/libraries/angular-package-format#partial-compilation).
 
 The build script uses a temporary directory so imports resolve against the pinned builder dependencies. It copies the inputs, runs ng-packagr, and records the package hash.
 

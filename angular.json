@@ -10,9 +10,9 @@
       "prefix": "ms",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
-            "project": "projects/ng-mat-select-infinite-scroll/ng-package.json"
+            "outputPath": "dist/workspace"
           },
           "configurations": {
             "production": {
@@ -25,11 +25,9 @@
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular-devkit/build-angular:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "main": "projects/ng-mat-select-infinite-scroll/src/test.ts",
-            "tsConfig": "projects/ng-mat-select-infinite-scroll/tsconfig.spec.json",
-            "karmaConfig": "projects/ng-mat-select-infinite-scroll/karma.conf.js"
+            "tsConfig": "projects/ng-mat-select-infinite-scroll/tsconfig.spec.json"
           }
         }
       }

@@ -1,24 +1,25 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatSelectInfiniteScrollModule } from './mat-select-infinite-scroll.module';
 
 @Component({
+  imports: [MatSelectModule, MatSelectInfiniteScrollModule],
   template: `
-  <mat-select msInfiniteScroll [complete]="complete" [loading]="loading" [threshold]="threshold"
+  <mat-select msInfiniteScroll [complete]="complete()" [loading]="loading()" [threshold]="threshold()"
               [debounceTime]="20" (infiniteScroll)="calls = calls + 1">
-    <mat-option *ngFor="let option of options" [value]="option">{{option}}</mat-option>
+    @for (option of options(); track option) {
+      <mat-option [value]="option">{{option}}</mat-option>
+    }
   </mat-select>`,
 })
 class HostComponent {
-  complete = false;
-  loading = false;
-  threshold = '15%';
+  readonly complete = signal(false);
+  readonly loading = signal(false);
+  readonly threshold = signal('15%');
   calls = 0;
-  options = Array.from({ length: 20 }, (_, i) => i);
+  readonly options = signal(Array.from({ length: 20 }, (_, i) => i));
 }
 
 describe('MatSelectInfiniteScrollDirective', () => {
@@ -27,20 +28,22 @@ describe('MatSelectInfiniteScrollDirective', () => {
   let panel: HTMLElement;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [CommonModule, MatSelectModule, MatSelectInfiniteScrollModule, NoopAnimationsModule],
-      declarations: [HostComponent],
-    });
+    vi.useFakeTimers();
     fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
     select = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   /** Use fixed panel measurements so these checks do not depend on Material CSS. */
-  function open() {
+  async function open() {
     select.open();
     fixture.detectChanges();
-    tick();
+    // Opening and the initial geometry check run on consecutive timer turns.
+    await vi.advanceTimersByTimeAsync(1);
     panel = select.panel.nativeElement;
     Object.defineProperties(panel, {
       clientHeight: { configurable: true, value: 100 },
@@ -50,96 +53,96 @@ describe('MatSelectInfiniteScrollDirective', () => {
     fixture.componentInstance.calls = 0;
   }
 
-  it('emits near the bottom after the debounce', fakeAsync(() => {
-    open();
+  it('emits near the bottom after the debounce', async () => {
+    await open();
     panel.dispatchEvent(new Event('scroll'));
-    tick(19);
+    await vi.advanceTimersByTimeAsync(19);
     expect(fixture.componentInstance.calls).toBe(0);
-    tick(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(fixture.componentInstance.calls).toBe(1);
-  }));
+  });
 
-  it('honors complete changes while open', fakeAsync(() => {
-    open();
-    fixture.componentInstance.complete = true;
+  it('honors complete changes while open', async () => {
+    await open();
+    fixture.componentInstance.complete.set(true);
     fixture.detectChanges();
     panel.dispatchEvent(new Event('scroll'));
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(0);
-  }));
+  });
 
-  it('honors loading changes and resumes after loading', fakeAsync(() => {
-    open();
-    fixture.componentInstance.loading = true;
+  it('honors loading changes and resumes after loading', async () => {
+    await open();
+    fixture.componentInstance.loading.set(true);
     fixture.detectChanges();
     panel.dispatchEvent(new Event('scroll'));
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(0);
-    fixture.componentInstance.loading = false;
+    fixture.componentInstance.loading.set(false);
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     expect(fixture.componentInstance.calls).toBe(1);
-  }));
+  });
 
-  it('honors threshold changes while open', fakeAsync(() => {
-    open();
+  it('honors threshold changes while open', async () => {
+    await open();
     panel.scrollTop = 890;
-    fixture.componentInstance.threshold = '0px';
+    fixture.componentInstance.threshold.set('0px');
     fixture.detectChanges();
     panel.dispatchEvent(new Event('scroll'));
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(0);
-    fixture.componentInstance.threshold = '10px';
+    fixture.componentInstance.threshold.set('10px');
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     expect(fixture.componentInstance.calls).toBe(1);
-  }));
+  });
 
-  it('cancels initialization when immediately closed', fakeAsync(() => {
+  it('cancels initialization when immediately closed', async () => {
     select.open();
     fixture.detectChanges();
     select.close();
     fixture.detectChanges();
-    tick(50);
+    await vi.advanceTimersByTimeAsync(50);
     expect(fixture.componentInstance.calls).toBe(0);
-  }));
+  });
 
-  it('discards a pending scroll when closed', fakeAsync(() => {
-    open();
+  it('discards a pending scroll when closed', async () => {
+    await open();
     panel.dispatchEvent(new Event('scroll'));
     select.close();
     fixture.detectChanges();
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(0);
-  }));
+  });
 
-  it('discards a pending scroll when destroyed', fakeAsync(() => {
-    open();
+  it('discards a pending scroll when destroyed', async () => {
+    await open();
     panel.dispatchEvent(new Event('scroll'));
     fixture.destroy();
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(0);
-  }));
+  });
 
-  it('does not listen to a panel after closing it', fakeAsync(() => {
-    open();
+  it('does not listen to a panel after closing it', async () => {
+    await open();
     const previousPanel = panel;
     select.close();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     previousPanel.dispatchEvent(new Event('scroll'));
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(0);
-  }));
+  });
 
-  it('uses the actual scroll height at a zero-pixel threshold', fakeAsync(() => {
-    fixture.componentInstance.threshold = '0px';
+  it('uses the actual scroll height at a zero-pixel threshold', async () => {
+    fixture.componentInstance.threshold.set('0px');
     fixture.detectChanges();
-    open();
+    await open();
     panel.dispatchEvent(new Event('scroll'));
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(1);
-  }));
+  });
 
   /** Navigate through Material's keyboard handler, rather than setting its manager directly. */
   function highlightLastOption(): HTMLElement {
@@ -150,116 +153,119 @@ describe('MatSelectInfiniteScrollDirective', () => {
     return host;
   }
 
-  it('preserves the active option and selection when a page appends', fakeAsync(() => {
+  it('preserves the active option and selection when a page appends', async () => {
     select.value = 0;
-    open();
+    await open();
     const host = highlightLastOption();
     const activeId = select.options.last.id;
-    fixture.componentInstance.options = Array.from({ length: 30 }, (_, i) => i);
+    // jsdom has no option layout. Model the bottom position after pressing End.
+    panel.scrollTop = 900;
+    fixture.componentInstance.options.set(Array.from({ length: 30 }, (_, i) => i));
     fixture.detectChanges();
-    tick();
+    panel.scrollTop = 0; // Simulate the overlay resetting its viewport after the append.
+    await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
     expect(host.getAttribute('aria-activedescendant')).toBe(activeId);
     expect(select.value).toBe(0);
     expect(panel.scrollTop).toBe(900);
-  }));
+  });
 
-  it('does not restore an old highlight over a deliberate selection change', fakeAsync(() => {
+  it('does not restore an old highlight over a deliberate selection change', async () => {
     select.value = 0;
-    open();
+    await open();
     const host = highlightLastOption();
-    fixture.componentInstance.options = Array.from({ length: 30 }, (_, i) => i);
+    fixture.componentInstance.options.set(Array.from({ length: 30 }, (_, i) => i));
     fixture.detectChanges();
     select.value = 5;
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
     expect(host.getAttribute('aria-activedescendant')).toBe(select.options.get(5)!.id);
     expect(select.value).toBe(5);
-  }));
+  });
 
-  it('discards the pending highlight when options are replaced', fakeAsync(() => {
+  it('discards the pending highlight when options are replaced', async () => {
     select.value = 0;
-    open();
+    await open();
     const host = highlightLastOption();
-    fixture.componentInstance.options = Array.from({ length: 30 }, (_, i) => i);
+    fixture.componentInstance.options.set(Array.from({ length: 30 }, (_, i) => i));
     fixture.detectChanges();
-    fixture.componentInstance.options = Array.from({ length: 30 }, (_, i) => i + 100);
+    fixture.componentInstance.options.set(Array.from({ length: 30 }, (_, i) => i + 100));
     select.value = 100;
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
     expect(host.getAttribute('aria-activedescendant')).toBe(select.options.first.id);
     expect(select.value).toBe(100);
-  }));
+  });
 
-  it('discards the pending highlight when closed before the append settles', fakeAsync(() => {
+  it('discards the pending highlight when closed before the append settles', async () => {
     select.value = 0;
-    open();
+    await open();
     highlightLastOption();
-    fixture.componentInstance.options = Array.from({ length: 30 }, (_, i) => i);
+    fixture.componentInstance.options.set(Array.from({ length: 30 }, (_, i) => i));
     fixture.detectChanges();
     select.close();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     select.open();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
     const host = fixture.debugElement.query(By.directive(MatSelect)).nativeElement as HTMLElement;
     expect(host.getAttribute('aria-activedescendant')).toBe(select.options.first.id);
-  }));
+  });
 
-  it('does not override an application scroll reset when options are replaced', fakeAsync(() => {
-    open();
-    fixture.componentInstance.options = Array.from({ length: 30 }, (_, i) => i + 100);
+  it('does not override an application scroll reset when options are replaced', async () => {
+    await open();
+    fixture.componentInstance.options.set(Array.from({ length: 30 }, (_, i) => i + 100));
     fixture.detectChanges();
     panel.scrollTop = 0;
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     expect(panel.scrollTop).toBe(0);
-  }));
+  });
 
-  it('checks a same-count replacement without toggling completion', fakeAsync(() => {
-    open();
+  it('checks a same-count replacement without toggling completion', async () => {
+    await open();
     Object.defineProperty(panel, 'scrollHeight', { configurable: true, value: 100 });
     panel.scrollTop = 0;
     panel.dispatchEvent(new Event('scroll'));
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(1);
 
-    fixture.componentInstance.loading = true;
-    fixture.componentInstance.options = Array.from({ length: 20 }, (_, i) => i + 100);
+    fixture.componentInstance.loading.set(true);
+    fixture.componentInstance.options.set(Array.from({ length: 20 }, (_, i) => i + 100));
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     expect(fixture.componentInstance.calls).toBe(1);
-    fixture.componentInstance.loading = false;
+    fixture.componentInstance.loading.set(false);
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     expect(fixture.componentInstance.calls).toBe(2);
-    expect(fixture.componentInstance.complete).toBe(false);
-  }));
+    expect(fixture.componentInstance.complete()).toBe(false);
+  });
 
-  it('does not automatically retry when a request leaves the options unchanged', fakeAsync(() => {
-    open();
+  it('does not automatically retry when a request leaves the options unchanged', async () => {
+    await open();
     panel.dispatchEvent(new Event('scroll'));
-    tick(25);
+    await vi.advanceTimersByTimeAsync(25);
     expect(fixture.componentInstance.calls).toBe(1);
 
-    fixture.componentInstance.loading = true;
+    fixture.componentInstance.loading.set(true);
     fixture.detectChanges();
-    tick();
-    fixture.componentInstance.loading = false;
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.componentInstance.loading.set(false);
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     expect(fixture.componentInstance.calls).toBe(1);
-  }));
+  });
 
-  it('discards a pending append anchor when the options are replaced', fakeAsync(() => {
-    open();
-    fixture.componentInstance.options = Array.from({ length: 30 }, (_, i) => i);
+  it('discards a pending append anchor when the options are replaced', async () => {
+    await open();
+    fixture.componentInstance.options.set(Array.from({ length: 30 }, (_, i) => i));
     fixture.detectChanges();
-    fixture.componentInstance.options = Array.from({ length: 30 }, (_, i) => i + 100);
+    fixture.componentInstance.options.set(Array.from({ length: 30 }, (_, i) => i + 100));
     fixture.detectChanges();
     panel.scrollTop = 0;
-    tick();
+    await vi.advanceTimersByTimeAsync(0);
     expect(panel.scrollTop).toBe(0);
-  }));
+  });
 });

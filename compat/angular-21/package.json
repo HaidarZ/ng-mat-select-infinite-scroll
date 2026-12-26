@@ -4,21 +4,14 @@
   "scripts": {
     "build": "ng build --configuration production"
   },
-  "overrides": {
-    "piscina@<5": "4.9.4",
-    "piscina@>=5": "5.3.2",
-    "webpack@<5.112.0": "5.111.0",
-    "webpack@>=5.112.0": "5.112.0",
-    "tar": "7.5.23"
-  },
   "dependencies": {
-    "@angular/animations": "21.2.26",
-    "@angular/common": "21.2.26",
-    "@angular/compiler": "21.2.26",
-    "@angular/core": "21.2.26",
-    "@angular/forms": "21.2.26",
-    "@angular/platform-browser": "21.2.26",
-    "@angular/platform-browser-dynamic": "21.2.26",
+    "@angular/animations": "21.2.28",
+    "@angular/common": "21.2.28",
+    "@angular/compiler": "21.2.28",
+    "@angular/core": "21.2.28",
+    "@angular/forms": "21.2.28",
+    "@angular/platform-browser": "21.2.28",
+    "@angular/platform-browser-dynamic": "21.2.28",
     "@angular/material": "21.2.14",
     "@angular/cdk": "21.2.14",
     "rxjs": "7.8.2",
@@ -26,9 +19,9 @@
     "zone.js": "0.15.1"
   },
   "devDependencies": {
-    "@angular/cli": "21.2.30",
-    "@angular-devkit/build-angular": "21.2.30",
-    "@angular/compiler-cli": "21.2.26",
+    "@angular/cli": "21.2.34",
+    "@angular/build": "21.2.34",
+    "@angular/compiler-cli": "21.2.28",
     "typescript": "5.9.3"
   }
 }
