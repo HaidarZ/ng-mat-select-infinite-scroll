@@ -32,7 +32,7 @@ jobs:
       - run: npm run build
       - run: npm ci --prefix tools/build-library --ignore-scripts --no-audit
       - run: npm run package
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: library
           path: |
@@ -47,7 +47,7 @@ jobs:
       matrix: ${{ fromJSON(needs.package.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: library
           path: dist
@@ -59,7 +59,7 @@ jobs:
       - run: npm ci --prefix tools/browser-tests --ignore-scripts --no-audit
       - run: node tools/browser-tests/node_modules/playwright/cli.js install --with-deps chromium
       - run: node tools/browser-tests/run.mjs ${{ matrix.major }} ${{ matrix.minimum && '--minimum' || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: receipt-${{ matrix.major }}-${{ matrix.minimum }}
           path: artifacts/browser-*.json
@@ -72,7 +72,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: library
           path: dist
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: projects/example/dist/browser
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: demo
           path: |
@@ -100,11 +100,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: library
           path: dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: receipt-*
           merge-multiple: true
