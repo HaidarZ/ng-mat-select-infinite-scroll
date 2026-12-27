@@ -40,11 +40,11 @@ jobs:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org/
           package-manager-cache: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: library
           path: dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: receipt-*
           merge-multiple: true
