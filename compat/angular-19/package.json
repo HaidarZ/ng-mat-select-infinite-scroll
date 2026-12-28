@@ -17,15 +17,15 @@
     "@angular/forms": "19.2.25",
     "@angular/platform-browser": "19.2.25",
     "@angular/platform-browser-dynamic": "19.2.25",
-    "@angular/material": "19.2.19",
-    "@angular/cdk": "19.2.19",
+    "@angular/material": "22.3.5",
+    "@angular/cdk": "22.3.5",
     "rxjs": "7.8.2",
     "tslib": "2.8.1",
     "zone.js": "0.15.1"
   },
   "devDependencies": {
-    "@angular/cli": "19.2.27",
-    "@angular/build": "19.2.27",
+    "@angular/cli": "22.3.2",
+    "@angular/build": "22.3.2",
     "@angular/compiler-cli": "19.2.25",
     "typescript": "5.8.3"
   }
